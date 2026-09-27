@@ -494,293 +494,25 @@ B2の正確な生成・継承規則は検証中です。
 <!-- =========================
      A設定
 ========================= -->
-
 <details>
-
-<summary>
-A探索設定
-</summary>
-
+<summary>A探索設定</summary>
 <div class="subbox">
-
-
 <div class="checkline">
-
-<input
-  id="legalA"
-  type="checkbox"
-  checked
->
-
-<label for="legalA">
-暫定A合法フィルターを使用する
-</label>
-
+<input id="fixA" type="checkbox">
+<label for="fixA">Aを固定して探索する</label>
 </div>
-
-
-<div
-  class="note"
-  style="margin-top:7px"
->
-現在の暫定ルール：
-A対象が1能力なら0～8、
-A対象が2能力なら各0～4。
-この条件はcalc.js自体には含まれないため、
-検証用にOFFにもできます。
-</div>
-
-
-<hr>
-
-
-<div class="checkline">
-
-<input
-  id="fixA"
-  type="checkbox"
->
-
-<label for="fixA">
-Aを固定して探索する
-</label>
-
-</div>
-
-
-<div
-  id="fixedABox"
-  class="hidden"
-  style="margin-top:12px"
->
-
+<div id="fixedABox" class="hidden" style="margin-top:12px">
 <div class="stats">
-
-
-<div class="hp-stat">
-
-<label>HP A</label>
-
-<input
-  id="fixAH"
-  type="number"
-  inputmode="numeric"
-  min="0"
-  value="0"
->
-
+<div class="hp-stat"><label>HP A</label><input id="fixAH" type="number" inputmode="numeric" min="0" value="0"></div>
+<div><label>ちから A</label><input id="fixAA" type="number" inputmode="numeric" min="0" value="0"></div>
+<div><label>ようりょく A</label><input id="fixAM" type="number" inputmode="numeric" min="0" value="0"></div>
+<div><label>まもり A</label><input id="fixAD" type="number" inputmode="numeric" min="0" value="0"></div>
+<div><label>すばやさ A</label><input id="fixAS" type="number" inputmode="numeric" min="0" value="0"></div>
 </div>
-
-
-<div>
-
-<label>ちから A</label>
-
-<input
-  id="fixAA"
-  type="number"
-  inputmode="numeric"
-  min="0"
-  value="0"
->
-
+<div class="note" style="margin-top:7px">進化・合成前などからAが判明している場合に使用します。</div>
 </div>
-
-
-<div>
-
-<label>ようりょく A</label>
-
-<input
-  id="fixAM"
-  type="number"
-  inputmode="numeric"
-  min="0"
-  value="0"
->
-
 </div>
-
-
-<div>
-
-<label>まもり A</label>
-
-<input
-  id="fixAD"
-  type="number"
-  inputmode="numeric"
-  min="0"
-  value="0"
->
-
-</div>
-
-
-<div>
-
-<label>すばやさ A</label>
-
-<input
-  id="fixAS"
-  type="number"
-  inputmode="numeric"
-  min="0"
-  value="0"
->
-
-</div>
-
-
-</div>
-
-
-<div
-  class="note"
-  style="margin-top:7px"
->
-進化・合成前などからAが判明している場合に使用します。
-</div>
-
-</div>
-
-</div>
-
 </details>
-
-
-<!-- =========================
-     B1設定
-========================= -->
-
-<details>
-
-<summary>
-B1探索設定
-</summary>
-
-<div class="subbox">
-
-
-<div class="checkline">
-
-<input
-  id="fixB1"
-  type="checkbox"
->
-
-<label for="fixB1">
-B1を固定して探索する
-</label>
-
-</div>
-
-
-<div
-  id="fixedB1Box"
-  class="hidden"
-  style="margin-top:12px"
->
-
-<div class="stats">
-
-
-<div class="hp-stat">
-
-<label>HP B1</label>
-
-<input
-  id="fixB1H"
-  type="number"
-  inputmode="numeric"
-  min="0"
-  max="10"
-  value="0"
->
-
-</div>
-
-
-<div>
-
-<label>ちから B1</label>
-
-<input
-  id="fixB1A"
-  type="number"
-  inputmode="numeric"
-  min="0"
-  max="10"
-  value="0"
->
-
-</div>
-
-
-<div>
-
-<label>ようりょく B1</label>
-
-<input
-  id="fixB1M"
-  type="number"
-  inputmode="numeric"
-  min="0"
-  max="10"
-  value="0"
->
-
-</div>
-
-
-<div>
-
-<label>まもり B1</label>
-
-<input
-  id="fixB1D"
-  type="number"
-  inputmode="numeric"
-  min="0"
-  max="10"
-  value="0"
->
-
-</div>
-
-
-<div>
-
-<label>すばやさ B1</label>
-
-<input
-  id="fixB1S"
-  type="number"
-  inputmode="numeric"
-  min="0"
-  max="10"
-  value="0"
->
-
-</div>
-
-</div>
-
-
-<div
-  class="note"
-  style="margin-top:7px"
->
-進化・合成前のB1が判明している場合に使用します。
-固定値の合計が10であることも確認します。
-</div>
-
-</div>
-
-</div>
-
-</details>
-
 
 <!-- =========================
      B2設定
@@ -849,10 +581,8 @@ B2の1能力あたり探索上限
 
 <br><br>
 
-B1は通常、
-5能力の合計が10になる候補を探索します。
-B1固定を使用した場合は、
-入力したB1だけで判定します。
+B1は5能力の合計が10になる候補を探索します。
+進化・合成後もB1は内訳候補として表示します。
 
 <br><br>
 
@@ -861,8 +591,8 @@ B2は未進化個体では0固定です。
 
 <br><br>
 
-Aはcalc.jsで確認できる種族別の対象能力制限を適用します。
-さらに任意で暫定A合法フィルターを適用できます。
+Aは種族ごとの対象能力制限と、
+確定したA範囲（対象が1能力なら0～8、2能力なら各0～4）を常に適用します。
 
 <br><br>
 
@@ -1170,17 +900,6 @@ function updateFixedAUI(){
 }
 
 
-function updateFixedB1UI(){
-
-  $("fixedB1Box")
-    .classList
-    .toggle(
-      "hidden",
-      !$("fixB1").checked
-    );
-
-}
-
 
 function updateMethodUI(){
 
@@ -1210,11 +929,6 @@ $("fixA").addEventListener(
 );
 
 
-$("fixB1").addEventListener(
-  "change",
-  updateFixedB1UI
-);
-
 
 $("method").addEventListener(
   "change",
@@ -1224,7 +938,6 @@ $("method").addEventListener(
 
 updateNatureUI();
 updateFixedAUI();
-updateFixedB1UI();
 updateMethodUI();
 
 
@@ -1972,7 +1685,7 @@ function candidateStats(
   ${
     baseOnly
       ?"未進化ではB2=0なので、B合計=B1です。"
-      :"B合計 = B1 + B2。B1とB2の内訳が違ってもB合計が同じなら、現在のcalc.js計算では同じステータスになります。"
+      :"B合計 = B1 + B2。ちから・ようりょく・まもり・すばやさはB合計が同じならcalc.js上は同じ値になります。HPはB1が直接項にも入るため、B1・B2の内訳が影響する場合があります。"
   }
 
   </div>
@@ -2081,7 +1794,7 @@ function candidateStats(
       ?""
       :`<div class="note" style="margin-top:8px">
         B1・B2は内訳候補として残しています。
-        進化前のB1が分かっている場合は「B1探索設定」で固定できます。
+        B1・B2の内訳は候補として表示します。
         </div>`
   }
 
@@ -2170,42 +1883,16 @@ $("judge").addEventListener(
           );
 
 
-    const useLegalA=
-      $("legalA").checked;
+    const useLegalA=true;
 
 
     const useFixedA=
       $("fixA").checked;
 
 
-    const useFixedB1=
-      $("fixB1").checked;
+    const useFixedB1=false;
 
-
-    const fixedA=
-      useFixedA
-
-        ?STATUS.map(
-            x=>
-              Number(
-                $("fixA"+x).value
-              )||0
-          )
-
-        :null;
-
-
-    const fixedB1=
-      useFixedB1
-
-        ?STATUS.map(
-            x=>
-              Number(
-                $("fixB1"+x).value
-              )||0
-          )
-
-        :null;
+    const fixedB1=null;
 
 
     const res=
@@ -2294,60 +1981,6 @@ $("judge").addEventListener(
           return;
 
         }
-
-      }
-
-    }
-
-
-    /* -------------------------
-       B1固定チェック
-    ------------------------- */
-
-    if(useFixedB1){
-
-
-      const sumFixedB1=
-        fixedB1.reduce(
-          (a,b)=>a+b,
-          0
-        );
-
-
-      if(
-        fixedB1.some(
-          x=>
-            !Number.isInteger(x) ||
-            x<0 ||
-            x>10
-        )
-      ){
-
-        res.innerHTML=
-
-          `<span class="warn">
-          B1固定値は各能力0～10で入力してください。
-          </span>`;
-
-        return;
-
-      }
-
-
-      if(
-        sumFixedB1!==10
-      ){
-
-        res.innerHTML=
-
-          `<span class="warn">
-          B1固定値の合計が
-          ${sumFixedB1}
-          になっています。
-          B1合計は10になるよう入力してください。
-          </span>`;
-
-        return;
 
       }
 
@@ -2477,34 +2110,12 @@ $("judge").addEventListener(
       </span>`;
 
 
-    if(useLegalA){
-
-      h+=
-
-        `<span class="pill">
-        暫定AフィルターON
-        </span>`;
-
-    }
-
-
     if(useFixedA){
 
       h+=
 
         `<span class="pill">
         A固定
-        </span>`;
-
-    }
-
-
-    if(useFixedB1){
-
-      h+=
-
-        `<span class="pill">
-        B1固定
         </span>`;
 
     }
