@@ -565,7 +565,7 @@ Aは種族ごとの対象能力制限と、
 
 <br><br>
 
-候補が500件以下の場合は、
+候補数に関係なく全候補を集計します。
 未進化ではA・B1を主結果として表示します。
 進化・合成後ではA・B合計（B1+B2）を主結果として表示し、
 B1・B2は内訳候補として残します。
@@ -1411,367 +1411,259 @@ function statCandidates(
    5能力結合
 ========================= */
 
-function combine(
-  perStat,
-  limit=501
-){
+function analyzeCombinations(perStat, sampleLimit=100){
 
-  const out=[];
+  // suffixWays[i][s] = i番目以降でB1合計sを作る組合せ数
+  const suffixWays=Array.from({length:6},()=>Array(11).fill(0n));
+  suffixWays[5][0]=1n;
 
-  const cur=
-    Array(5);
-
-
-  function rec(
-    i,
-    sumB1
-  ){
-
-
-    if(
-      out.length>=limit
-    ){
-
-      return;
-
-    }
-
-
-    if(i===5){
-
-
-      if(sumB1===10){
-
-        out.push(
-
-          cur.map(
-            x=>({...x})
-          )
-
-        );
-
+  for(let i=4;i>=0;i--){
+    for(const c of perStat[i]){
+      for(let s=0;s<=10-c.b1;s++){
+        suffixWays[i][s+c.b1]+=suffixWays[i+1][s];
       }
-
-
-      return;
-
     }
-
-
-    for(
-      const c of perStat[i]
-    ){
-
-
-      const next=
-        sumB1+c.b1;
-
-
-      if(next>10){
-
-        continue;
-
-      }
-
-
-      cur[i]=c;
-
-
-      rec(
-        i+1,
-        next
-      );
-
-
-      if(
-        out.length>=limit
-      ){
-
-        return;
-
-      }
-
-    }
-
   }
 
+  const count=suffixWays[0][10];
 
+  // prefix reachability
+  const prefix=Array.from({length:6},()=>Array(11).fill(false));
+  prefix[0][0]=true;
+  for(let i=0;i<5;i++){
+    for(let s=0;s<=10;s++){
+      if(!prefix[i][s]) continue;
+      for(const c of perStat[i]){
+        if(s+c.b1<=10) prefix[i+1][s+c.b1]=true;
+      }
+    }
+  }
+
+  // suffix reachability
+  const suffix=Array.from({length:6},()=>Array(11).fill(false));
+  suffix[5][0]=true;
+  for(let i=4;i>=0;i--){
+    for(const c of perStat[i]){
+      for(let s=0;s<=10-c.b1;s++){
+        if(suffix[i+1][s]) suffix[i][s+c.b1]=true;
+      }
+    }
+  }
+
+  // 各能力について、少なくとも1つの全体候補に参加できる局所候補だけ残す
+  const validPerStat=perStat.map((arr,i)=>
+    arr.filter(c=>{
+      for(let p=0;p<=10;p++){
+        if(!prefix[i][p]) continue;
+        const need=10-p-c.b1;
+        if(need>=0 && suffix[i+1][need]) return true;
+      }
+      return false;
+    })
+  );
+
+  // 全体合計のmin/maxをDPで厳密集計
+  // key=B1合計, value={minA,maxA,minB2,maxB2,minBT,maxBT}
+  let dp=new Map([[0,{minA:0,maxA:0,minB2:0,maxB2:0,minBT:0,maxBT:0}]]);
+  for(let i=0;i<5;i++){
+    const next=new Map();
+    for(const [sum,st] of dp){
+      for(const c of perStat[i]){
+        const ns=sum+c.b1;
+        if(ns>10) continue;
+        const a=c.a, b2=c.b2, bt=c.b1+c.b2;
+        const old=next.get(ns);
+        const v={
+          minA:st.minA+a, maxA:st.maxA+a,
+          minB2:st.minB2+b2, maxB2:st.maxB2+b2,
+          minBT:st.minBT+bt, maxBT:st.maxBT+bt
+        };
+        if(!old) next.set(ns,v);
+        else{
+          old.minA=Math.min(old.minA,v.minA);
+          old.maxA=Math.max(old.maxA,v.maxA);
+          old.minB2=Math.min(old.minB2,v.minB2);
+          old.maxB2=Math.max(old.maxB2,v.maxB2);
+          old.minBT=Math.min(old.minBT,v.minBT);
+          old.maxBT=Math.max(old.maxBT,v.maxBT);
+        }
+      }
+    }
+    dp=next;
+  }
+
+  // 詳細表示用は先頭100件だけ。suffixで不可能な枝を切る。
+  const samples=[];
+  const cur=Array(5);
+  function rec(i,sumB1){
+    if(samples.length>=sampleLimit) return;
+    if(i===5){
+      if(sumB1===10) samples.push(cur.map(x=>({...x})));
+      return;
+    }
+    for(const c of perStat[i]){
+      const ns=sumB1+c.b1;
+      if(ns>10) continue;
+      const need=10-ns;
+      if(!suffix[i+1][need]) continue;
+      cur[i]=c;
+      rec(i+1,ns);
+      if(samples.length>=sampleLimit) return;
+    }
+  }
   rec(0,0);
 
-
-  return out;
-
+  return {
+    count,
+    samples,
+    validPerStat,
+    totals:dp.get(10)||null
+  };
 }
-
 
 /* =========================
    候補統計
 ========================= */
 
 function candidateStats(
-  matches,
+  analysis,
   baseOnly
 ){
 
-  if(!matches.length){
-    return "";
-  }
+  if(analysis.count===0n) return "";
 
+  const valid=analysis.validPerStat;
 
-  function valuesOf(
-    getter,
-    i
-  ){
-
-    return matches.map(
-      m=>getter(m,i)
-    );
-
-  }
-
-
-  function rangeOf(
-    getter,
-    i
-  ){
-
-    const vals=valuesOf(getter,i);
+  function rangeFrom(vals){
     const min=Math.min(...vals);
     const max=Math.max(...vals);
-
     return min===max
       ?`<span class="fixed">${min}</span>`
       :`${min}～${max}`;
-
   }
 
-
-  function vectorRange(
-    getter
-  ){
-
-    return "["+
-      STATUS.map(
-        (_,i)=>{
-          const vals=valuesOf(getter,i);
-          const min=Math.min(...vals);
-          const max=Math.max(...vals);
-
-          return min===max
-            ?String(min)
-            :`${min}～${max}`;
-        }
-      ).join(", ")+
-    "]";
-
+  function rangeOf(getter,i){
+    return rangeFrom(valid[i].map(getter));
   }
 
-
-  function vectorIsFixed(
-    getter
-  ){
-
-    return STATUS.every(
-      (_,i)=>{
-        const vals=valuesOf(getter,i);
-        return Math.min(...vals)===Math.max(...vals);
-      }
-    );
-
+  function vectorRange(getter){
+    return "["+STATUS.map((_,i)=>{
+      const vals=valid[i].map(getter);
+      const min=Math.min(...vals), max=Math.max(...vals);
+      return min===max ? String(min) : `${min}～${max}`;
+    }).join(", ")+"]";
   }
 
+  function vectorIsFixed(getter){
+    return STATUS.every((_,i)=>{
+      const vals=valid[i].map(getter);
+      return Math.min(...vals)===Math.max(...vals);
+    });
+  }
 
-  function totalRange(
-    getter
-  ){
-
-    const totals=
-      matches.map(
-        m=>
-          m.reduce(
-            (sum,x)=>sum+getter(x),
-            0
-          )
-      );
-
-    const min=Math.min(...totals);
-    const max=Math.max(...totals);
-
+  function totalText(min,max){
     return min===max
       ?`<span class="fixed">${min}</span>`
       :`${min}～${max}`;
-
   }
 
-
-  const getA=(m,i)=>m[i].a;
-  const getB1=(m,i)=>m[i].b1;
-  const getB2=(m,i)=>m[i].b2;
-  const getBTotal=(m,i)=>m[i].b1+m[i].b2;
+  const getA=x=>x.a;
+  const getB1=x=>x.b1;
+  const getB2=x=>x.b2;
+  const getBTotal=x=>x.b1+x.b2;
 
   const aFixed=vectorIsFixed(getA);
   const mainBGetter=baseOnly ? getB1 : getBTotal;
   const mainBFixed=vectorIsFixed(mainBGetter);
-
+  const totals=analysis.totals;
 
   let h=`
-
   <div class="primary-result">
-
-  <div class="section-title">
-  ${aFixed && mainBFixed ? "確定した個体値" : "個体値判定"}
+    <div class="section-title">
+      ${aFixed && mainBFixed ? "確定した個体値" : "個体値判定"}
+    </div>
+    <div class="code">
+      A&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;：
+      <span class="${aFixed?"fixed":""}">${vectorRange(getA)}</span>
+      <br>
+      ${
+        baseOnly
+          ?`B1&nbsp;&nbsp;&nbsp;&nbsp;：
+            <span class="${mainBFixed?"fixed":""}">${vectorRange(getB1)}</span>`
+          :`B合計&nbsp;：
+            <span class="${mainBFixed?"fixed":""}">${vectorRange(getBTotal)}</span>`
+      }
+    </div>
+    <div class="note" style="margin-top:7px">
+      ${
+        baseOnly
+          ?"未進化ではB2=0なので、B合計=B1です。"
+          :"B合計 = B1 + B2。ちから・ようりょく・まもり・すばやさはB合計が同じならcalc.js上は同じ値になります。HPはB1が直接項にも入るため、B1・B2の内訳が影響する場合があります。"
+      }
+    </div>
   </div>
-
-  <div class="code">
-
-  A&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;：
-  <span class="${aFixed?"fixed":""}">
-  ${vectorRange(getA)}
-  </span>
-
-  <br>
-
-  ${
-    baseOnly
-      ?`B1&nbsp;&nbsp;&nbsp;&nbsp;：
-        <span class="${mainBFixed?"fixed":""}">
-        ${vectorRange(getB1)}
-        </span>`
-      :`B合計&nbsp;：
-        <span class="${mainBFixed?"fixed":""}">
-        ${vectorRange(getBTotal)}
-        </span>`
-  }
-
-  </div>
-
-  <div class="note" style="margin-top:7px">
-
-  ${
-    baseOnly
-      ?"未進化ではB2=0なので、B合計=B1です。"
-      :"B合計 = B1 + B2。ちから・ようりょく・まもり・すばやさはB合計が同じならcalc.js上は同じ値になります。HPはB1が直接項にも入るため、B1・B2の内訳が影響する場合があります。"
-  }
-
-  </div>
-
-  </div>
-
 
   <div class="subbox">
-
-  <div class="section-title">
-  候補から分かる範囲
-  </div>
-
-  <div class="note">
-  1つの数字だけ表示される項目は、
-  現在残っている全候補で共通です。
-  </div>
-
-  <div style="overflow-x:auto">
-
-  <table class="stat-table">
-
-  <thead>
-
-  <tr>
-
-  <th></th>
-  <th>A</th>
-  <th>${baseOnly?"B1":"B合計"}</th>
-  ${baseOnly?"":"<th>B1</th><th>B2</th>"}
-
-  </tr>
-
-  </thead>
-
-  <tbody>
-
-  `;
-
+    <div class="section-title">全候補から分かる範囲</div>
+    <div class="note">
+      詳細表示件数に関係なく、現在の条件を満たす全候補を集計しています。
+      1つの数字だけ表示される項目は全候補で共通です。
+    </div>
+    <div style="overflow-x:auto">
+      <table class="stat-table">
+        <thead>
+          <tr>
+            <th></th>
+            <th>A</th>
+            <th>${baseOnly?"B1":"B合計"}</th>
+            ${baseOnly?"":"<th>B1</th><th>B2</th>"}
+          </tr>
+        </thead>
+        <tbody>`;
 
   for(let i=0;i<5;i++){
-
     h+=`
+      <tr>
+        <td>${STATUS_LABELS[i]}</td>
+        <td>${rangeOf(getA,i)}</td>
+        <td>${rangeOf(mainBGetter,i)}</td>
+        ${
+          baseOnly
+            ?""
+            :`<td>${rangeOf(getB1,i)}</td><td>${rangeOf(getB2,i)}</td>`
+        }
+      </tr>`;
+  }
 
-    <tr>
-
-    <td>${STATUS_LABELS[i]}</td>
-
-    <td>${rangeOf(getA,i)}</td>
-
-    <td>${rangeOf(mainBGetter,i)}</td>
-
+  h+=`
+        </tbody>
+      </table>
+    </div>
+    <hr>
+    <div class="code">
+      A合計&nbsp;&nbsp;：${totalText(totals.minA,totals.maxA)}
+      <br>
+      ${
+        baseOnly
+          ?`B1合計 ：<span class="fixed">10</span>`
+          :`B合計&nbsp;：${totalText(totals.minBT,totals.maxBT)}
+             <br>
+             B1合計 ：<span class="fixed">10</span>
+             <br>
+             B2合計 ：${totalText(totals.minB2,totals.maxB2)}`
+      }
+    </div>
     ${
       baseOnly
         ?""
-        :`<td>${rangeOf(getB1,i)}</td>
-          <td>${rangeOf(getB2,i)}</td>`
+        :`<div class="note" style="margin-top:8px">
+           B1・B2は内訳候補として残しています。
+          </div>`
     }
-
-    </tr>
-
-    `;
-
-  }
-
-
-  h+=`
-
-  </tbody>
-
-  </table>
-
-  </div>
-
-  <hr>
-
-  <div class="code">
-
-  A合計&nbsp;&nbsp;：
-  ${totalRange(x=>x.a)}
-
-  <br>
-
-  ${
-    baseOnly
-      ?`B1合計 ：
-        ${totalRange(x=>x.b1)}`
-      :`B合計&nbsp;：
-        ${totalRange(x=>x.b1+x.b2)}
-
-        <br>
-
-        B1合計 ：
-        ${totalRange(x=>x.b1)}
-
-        <br>
-
-        B2合計 ：
-        ${totalRange(x=>x.b2)}`
-  }
-
-  </div>
-
-  ${
-    baseOnly
-      ?""
-      :`<div class="note" style="margin-top:8px">
-        B1・B2は内訳候補として残しています。
-        進化前のB1が分かっている場合は「B1探索設定」で固定できます。
-        </div>`
-  }
-
-  </div>
-
-  `;
-
+  </div>`;
 
   return h;
-
 }
-
 
 /* =========================
    判定
@@ -2053,22 +1945,14 @@ $("judge").addEventListener(
        5能力結合
     ------------------------- */
 
-    const matches=
-      combine(
+    const analysis=
+      analyzeCombinations(
         per,
-        501
+        100
       );
-
-
-    const over500=
-      matches.length>500;
-
 
     const shownMatches=
-      matches.slice(
-        0,
-        500
-      );
+      analysis.samples;
 
 
     /* -------------------------
@@ -2115,7 +1999,7 @@ $("judge").addEventListener(
     ------------------------- */
 
     if(
-      !shownMatches.length
+      analysis.count===0n
     ){
 
       h+=
@@ -2132,68 +2016,24 @@ $("judge").addEventListener(
 
 
     /* -------------------------
-       候補数
+       候補数・全候補統計
     ------------------------- */
 
     h+=
-
       `<span class="good">
+      ${analysis.count.toLocaleString()}候補
+      </span>
 
-      ${
-        over500
-          ?"500件超"
-          :shownMatches.length+"候補"
-      }
+      <div class="note">
+      現在の条件を満たす全候補を集計しています。
+      候補詳細は先頭100件まで表示します。
+      </div>`;
 
-      </span>`;
-
-
-    /* -------------------------
-       統計
-    ------------------------- */
-
-    if(over500){
-
-      h+=
-
-        `<div class="note">
-
-        候補が500件を超えています。
-        条件を追加すると絞り込みやすくなります。
-
-        </div>
-
-
-        <div class="subbox note">
-
-        すべての候補を取得できていないため、
-        候補統計は表示していません。
-
-        500件以下になると自動表示されます。
-
-        </div>`;
-
-    }
-
-
-    else{
-
-      h+=
-
-        `<div class="note">
-
-        現在の条件をすべて満たす候補です。
-
-        </div>`;
-
-
-      h+=
-        candidateStats(
-          shownMatches,
-          baseOnly
-        );
-
-    }
+    h+=
+      candidateStats(
+        analysis,
+        baseOnly
+      );
 
 
     /* -------------------------
@@ -2311,24 +2151,15 @@ $("judge").addEventListener(
       );
 
 
-    if(
-      shownMatches.length>100
-    ){
+    if(analysis.count>100n){
 
       h+=
-
         `<div class="note">
-
-        候補詳細の表示は先頭100件までです。
-
-        統計には、
-        500件以下の場合は表示されていない候補も含めた
-        全候補を使用しています。
-
+        候補詳細は先頭100件のみ表示しています。
+        上の「全候補から分かる範囲」と候補数は、表示されていない候補も含む全候補から計算しています。
         </div>`;
 
     }
-
 
     res.innerHTML=h;
 
