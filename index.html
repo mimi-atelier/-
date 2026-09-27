@@ -384,25 +384,27 @@ calc.js準拠 正算エンジン＋個体値逆算ツール
 
 <div>
 
-<label>入手・個体の状態</label>
+<label>個体の状態</label>
 
 <select id="method">
-
-<option value="base">
-未進化・B2なし
-</option>
-
-<option value="evo">
-進化・合成など（B2あり）
-</option>
-
+<option value="base">未進化</option>
+<option value="evo1">進化・合成 1段階目（B2 各0～3）</option>
+<option value="evo2">進化・合成 2段階目（B2 各0～6）</option>
+<option value="evo3">進化・合成 3段階目（B2 各0～9）</option>
+<option value="evo4">進化・合成 4段階目（B2 各0～12）</option>
+<option value="manual">手動設定</option>
 </select>
 
-<div
-  class="note"
-  style="margin-top:5px"
->
-B2の正確な生成・継承規則は検証中です。
+<div class="note" style="margin-top:5px">
+未進化はB2=0固定です。進化・合成の段階ごとの上限は現在の検証ルールに基づく設定です。
+</div>
+
+<div id="manualB2Box" class="subbox hidden" style="margin-top:10px">
+<label>B2の1能力あたり探索上限</label>
+<input id="b2max" type="number" inputmode="numeric" min="0" max="99" value="3">
+<div class="note" style="margin-top:7px">
+検証用にB2上限を自由に指定できます。
+</div>
 </div>
 
 </div>
@@ -494,13 +496,16 @@ B2の正確な生成・継承規則は検証中です。
 <!-- =========================
      A設定
 ========================= -->
+
 <details>
 <summary>A探索設定</summary>
 <div class="subbox">
+
 <div class="checkline">
 <input id="fixA" type="checkbox">
 <label for="fixA">Aを固定して探索する</label>
 </div>
+
 <div id="fixedABox" class="hidden" style="margin-top:12px">
 <div class="stats">
 <div class="hp-stat"><label>HP A</label><input id="fixAH" type="number" inputmode="numeric" min="0" value="0"></div>
@@ -509,50 +514,14 @@ B2の正確な生成・継承規則は検証中です。
 <div><label>まもり A</label><input id="fixAD" type="number" inputmode="numeric" min="0" value="0"></div>
 <div><label>すばやさ A</label><input id="fixAS" type="number" inputmode="numeric" min="0" value="0"></div>
 </div>
-<div class="note" style="margin-top:7px">進化・合成前などからAが判明している場合に使用します。</div>
+<div class="note" style="margin-top:7px">
+進化・合成前などからAが判明している場合に使用します。
+Aの合法範囲は常に適用されます。
 </div>
+</div>
+
 </div>
 </details>
-
-<!-- =========================
-     B2設定
-========================= -->
-
-<details id="b2Details">
-
-<summary>
-B2探索設定（進化・合成など）
-</summary>
-
-<div class="subbox">
-
-<label>
-B2の1能力あたり探索上限
-</label>
-
-<input
-  id="b2max"
-  type="number"
-  inputmode="numeric"
-  min="0"
-  max="99"
-  value="3"
->
-
-<div
-  class="note"
-  style="margin-top:7px"
->
-未進化ではB2=0固定。
-進化・合成では0～指定値を各能力について探索します。
-現在の「3」は検証用の初期値であり、
-正式なゲーム内上限として確定したものではありません。
-</div>
-
-</div>
-
-</details>
-
 
 <button id="judge">
 個体値を判定
@@ -903,15 +872,11 @@ function updateFixedAUI(){
 
 function updateMethodUI(){
 
-  const base=
-    $("method").value==="base";
-
-
-  $("b2Details")
+  $("manualB2Box")
     .classList
     .toggle(
       "hidden",
-      base
+      $("method").value!=="manual"
     );
 
 }
@@ -1794,7 +1759,7 @@ function candidateStats(
       ?""
       :`<div class="note" style="margin-top:8px">
         B1・B2は内訳候補として残しています。
-        B1・B2の内訳は候補として表示します。
+        進化前のB1が分かっている場合は「B1探索設定」で固定できます。
         </div>`
   }
 
@@ -1865,14 +1830,23 @@ $("judge").addEventListener(
       );
 
 
-    const baseOnly=
-      $("method").value==="base";
+    const method=
+      $("method").value;
 
+    const baseOnly=
+      method==="base";
+
+    const presetB2Max={
+      base:0,
+      evo1:3,
+      evo2:6,
+      evo3:9,
+      evo4:12
+    };
 
     const b2max=
-      baseOnly
-        ?0
-        :Math.max(
+      method==="manual"
+        ?Math.max(
             0,
             Math.min(
               99,
@@ -1880,17 +1854,29 @@ $("judge").addEventListener(
                 $("b2max").value
               )||0
             )
-          );
-
+          )
+        :presetB2Max[method];
 
     const useLegalA=true;
-
 
     const useFixedA=
       $("fixA").checked;
 
-
     const useFixedB1=false;
+
+
+    const fixedA=
+      useFixedA
+
+        ?STATUS.map(
+            x=>
+              Number(
+                $("fixA"+x).value
+              )||0
+          )
+
+        :null;
+
 
     const fixedB1=null;
 
