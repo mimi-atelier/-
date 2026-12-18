@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>妖怪ウォッチ1 個体値判定</title>
+<title>妖怪ウォッチ1 個体値チェッカー｜ステータスから逆算</title>
+<meta name="description" content="妖怪ウォッチ1の個体値をゲーム内のステータスから逆算。一致する候補と、A・Bの確定値や範囲が分かります。ドウカクの入力例付き。">
 
 <style>
 :root{
@@ -235,6 +236,15 @@ hr{
   }
 
 }
+h2{font-size:18px;margin:0 0 5px}p{margin:8px 0}
+.intro{background:#edf8f5;border-color:#c5e1d6}
+.secondary{background:#f4f8f6;color:#17443a;border:1px solid #91b6a7}
+.name-matches{display:grid;gap:5px;margin:8px 0}.name-matches[hidden]{display:none}
+.name-matches button{margin:0;text-align:left;padding-left:12px}
+.list-label{margin-top:10px}
+.selected-name{background:#eef5f2;border-radius:8px;padding:8px 10px;margin:14px 0 0;font-weight:700}
+:focus-visible{outline:3px solid #007365;outline-offset:3px}
+.intro>button,#clearStats{width:auto}
 </style>
 </head>
 
@@ -242,12 +252,22 @@ hr{
 
 <main>
 
-<h1>妖怪ウォッチ1 個体値判定</h1>
+<h1>妖怪ウォッチ1 個体値チェッカー</h1>
 
 <div class="sub">
-calc.js準拠 正算エンジン＋個体値逆算ツール
+ゲーム画面の数字から、個体値の候補を調べられます。
 </div>
 
+
+<section class="card intro" aria-label="はじめての方へ">
+  <h2>まずはサンプルで試す</h2>
+  <p>妖怪を選ぶ → Lv・性格・進化状況を確認 → ステータス5つを入力。</p>
+  <button type="button" id="loadExample" class="secondary">ドウカクの例で判定する</button>
+  <details><summary>入力と結果の見方</summary>
+    <p>装備による上乗せが含まれない数値を使います。性格補正を手動入力していた場合は、その値を確認してください。</p>
+    <p>候補が複数あっても、全候補で同じ数字の項目は確定です。表示された範囲のすべての組み合わせが成立するわけではありません。</p>
+  </details>
+</section>
 
 <!-- =========================
      基本設定
@@ -259,25 +279,25 @@ calc.js準拠 正算エンジン＋個体値逆算ツール
 
 <div>
 
-<label>妖怪</label>
+<label for="yokaiSearch">妖怪の名前を検索</label>
 
 <input
   id="yokaiSearch"
   type="search"
   placeholder="名前を入力（例：でんじん）"
   autocomplete="off"
-  list="yokaiNames"
+  aria-describedby="yokaiHint"
 >
 
-<datalist id="yokaiNames"></datalist>
+<div id="nameMatches" class="name-matches" role="group" aria-label="検索候補" hidden></div>
+<label for="yokai" class="list-label">または一覧から選択</label>
 
 <select
   id="yokai"
-  style="margin-top:7px"
-></select>
+  aria-describedby="yokaiHint"
+><option value="">妖怪を選んでください</option></select>
 
-<div class="note">
-名前検索、または一覧から選択できます。
+<div id="yokaiHint" role="status" class="note">検索候補か一覧から選ぶと名前が確定します。
 </div>
 
 </div>
@@ -285,7 +305,7 @@ calc.js準拠 正算エンジン＋個体値逆算ツール
 
 <div>
 
-<label>Lv</label>
+<label for="level">Lv</label>
 
 <input
   id="level"
@@ -301,7 +321,7 @@ calc.js準拠 正算エンジン＋個体値逆算ツール
 
 <div>
 
-<label>性格補正</label>
+<label for="nature">性格補正</label>
 
 <select id="nature"></select>
 
@@ -384,7 +404,7 @@ calc.js準拠 正算エンジン＋個体値逆算ツール
 
 <div>
 
-<label>個体の状態</label>
+<label for="method">個体の状態</label>
 
 <select id="method">
 <option value="base">未進化</option>
@@ -428,7 +448,7 @@ calc.js準拠 正算エンジン＋個体値逆算ツール
 
 <div class="hp-stat">
 
-<label>HP</label>
+<label for="H">HP</label>
 
 <input
   id="H"
@@ -441,7 +461,7 @@ calc.js準拠 正算エンジン＋個体値逆算ツール
 
 <div>
 
-<label>ちから</label>
+<label for="A">ちから</label>
 
 <input
   id="A"
@@ -454,7 +474,7 @@ calc.js準拠 正算エンジン＋個体値逆算ツール
 
 <div>
 
-<label>ようりょく</label>
+<label for="M">ようりょく</label>
 
 <input
   id="M"
@@ -467,7 +487,7 @@ calc.js準拠 正算エンジン＋個体値逆算ツール
 
 <div>
 
-<label>まもり</label>
+<label for="D">まもり</label>
 
 <input
   id="D"
@@ -480,7 +500,7 @@ calc.js準拠 正算エンジン＋個体値逆算ツール
 
 <div>
 
-<label>すばやさ</label>
+<label for="S">すばやさ</label>
 
 <input
   id="S"
@@ -523,9 +543,9 @@ Aの合法範囲は常に適用されます。
 </div>
 </details>
 
-<button id="judge">
-個体値を判定
-</button>
+<p id="selectedName" class="selected-name" role="status">判定する妖怪：未選択</p>
+<button type="button" id="judge">個体値を判定</button>
+<button type="button" id="clearStats" class="secondary">ステータスだけ消す</button>
 
 </section>
 
@@ -537,6 +557,8 @@ Aの合法範囲は常に適用されます。
 <section
   class="card result"
   id="result"
+  tabindex="-1"
+  aria-label="判定結果"
 >
 
 5つの実測値を入力してください。
@@ -546,7 +568,7 @@ Aの合法範囲は常に適用されます。
 
 <section class="card note">
 
-<b>現在の判定ルール</b>
+<details><summary>現在の判定ルール</summary>
 
 <br><br>
 
@@ -569,8 +591,8 @@ Aは種族ごとの対象能力制限と、
 未進化ではA・B1を主結果として表示します。
 進化・合成後ではA・B合計（B1+B2）を主結果として表示し、
 B1・B2は内訳候補として残します。
-
-</section>
+</details>
+<p>非公式ファンツールです。</p></section>
 
 
 <script src="data.js"></script>
@@ -707,12 +729,7 @@ for(const d of YOKAI_DATA){
   $("yokai").appendChild(o);
 
 
-  const n=
-    document.createElement("option");
 
-  n.value=d.name;
-
-  $("yokaiNames").appendChild(n);
 
 }
 
@@ -734,104 +751,91 @@ for(
 }
 
 
-if(YOKAI_DATA.length){
-
-  $("yokai").value=
-    String(
-      YOKAI_DATA[0].num
-    );
-
-  $("yokaiSearch").value=
-    YOKAI_DATA[0].name;
-
-}
-
-
 $("nature").value="0";
+const idleResult="妖怪を選び、ステータス5つを入力して判定してください。";
+const matches=$("nameMatches");
+const search=$("yokaiSearch");
 
-
-/* =========================
-   妖怪検索
-========================= */
-
-function syncYokaiSearch(){
-
-  const d=
-    YOKAI_DATA.find(
-      x=>
-        x.num===
-        Number(
-          $("yokai").value
-        )
-    );
-
-  if(d){
-
-    $("yokaiSearch").value=
-      d.name;
-
-  }
-
+function normalizeName(value){
+  return String(value??"").normalize("NFKC").trim().toLowerCase()
+    .replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x60));
 }
-
-
-$("yokai").addEventListener(
-  "change",
-  syncYokaiSearch
-);
-
-
-$("yokaiSearch").addEventListener(
-  "input",
-  ()=>{
-
-    const q=
-      $("yokaiSearch")
-        .value
-        .trim();
-
-    if(!q){
-      return;
-    }
-
-
-    const exact=
-      YOKAI_DATA.find(
-        d=>
-          d.name===q ||
-          d.furigana===q
-      );
-
-
-    if(exact){
-
-      $("yokai").value=
-        String(exact.num);
-
-      return;
-
-    }
-
-
-    const hit=
-      YOKAI_DATA.find(
-        d=>
-          d.name.includes(q) ||
-          (d.furigana||"")
-            .includes(q)
-      );
-
-
-    if(hit){
-
-      $("yokai").value=
-        String(hit.num);
-
-    }
-
+function updateSelection(d){
+  $("yokai").value=d?String(d.num):"";
+  if(d)search.value=d.name;
+  $("selectedName").textContent="判定する妖怪："+(d?d.name:"未選択");
+  $("result").textContent=idleResult;
+}
+function closeMatches(){
+  matches.replaceChildren();
+  matches.hidden=true;
+}
+function setFromList(){
+  const d=YOKAI_DATA.find(x=>String(x.num)===$("yokai").value);
+  if(!d)search.value="";
+  updateSelection(d);
+  closeMatches();
+  $("yokaiHint").textContent=d?"「"+d.name+"」を選択しました。":"検索候補か一覧から選んでください。";
+}
+$("yokai").addEventListener("change",setFromList);
+function showMatches(){
+  updateSelection(null);
+  closeMatches();
+  const q=normalizeName(search.value);
+  if(!q){$("yokaiHint").textContent="検索候補か一覧から選んでください。";return}
+  const hits=YOKAI_DATA.map(d=>({d, keys:[d.name,d.furigana].map(normalizeName)}))
+    .filter(x=>x.keys.some(k=>k.includes(q)))
+    .sort((a,b)=>Number(b.keys.includes(q))-Number(a.keys.includes(q))
+      ||Number(b.keys.some(k=>k.startsWith(q)))-Number(a.keys.some(k=>k.startsWith(q))));
+  $("yokaiHint").textContent=hits.length===0?"一致する名前がありません。表記を変えるか、一覧を確認してください。":hits.length+"件。候補から選んでください。";
+  for(const {d} of hits.slice(0,8)){
+    const b=document.createElement("button");
+    b.type="button";b.className="secondary";
+    b.textContent=d.name;
+    b.addEventListener("click",()=>{
+      updateSelection(d);
+      closeMatches();
+      $("yokaiHint").textContent="「"+d.name+"」を選択しました。";
+      $("level").focus();
+    });
+    matches.appendChild(b);
   }
-);
-
+  matches.hidden=!hits.length;
+}
+search.addEventListener("input",showMatches);
+search.addEventListener("keydown",e=>{
+  if(e.isComposing)return;
+  if(e.key==="Enter"&&matches.childElementCount===1){
+    e.preventDefault();matches.firstElementChild.click();
+  }
+  if(e.key==="ArrowDown"&&matches.childElementCount){
+    e.preventDefault();matches.firstElementChild.focus();
+  }
+});
+function goToResult(){
+  const result=$("result");
+  result.focus({preventScroll:true});
+  result.scrollIntoView({block:"nearest"});
+}
+$("clearStats").addEventListener("click",()=>{
+  for(const k of STATUS)$(k).value="";
+  $("result").textContent=idleResult;
+  $("H").focus();
+});
+$("loadExample").addEventListener("click",()=>{
+  const d=YOKAI_DATA.find(x=>x.name==="ドウカク");
+  if(!d)return;
+  updateSelection(d);
+  closeMatches();
+  $("yokaiHint").textContent="例：ドウカクを選択しました。";
+  $("level").value="99";
+  $("nature").value=String(NATURES.findIndex(x=>x[0]==="短気"));
+  $("method").value="base";
+  $("fixA").checked=false;
+  updateNatureUI();updateMethodUI();updateFixedAUI();
+  [374,195,106,191,121].forEach((v,i)=>{$(STATUS[i]).value=String(v)});
+  $("judge").click();
+});
 
 /* =========================
    UI表示切替
@@ -1684,6 +1688,13 @@ $("judge").addEventListener(
       );
 
 
+    if(!d||!$("yokai").value){
+      $("result").innerHTML='<span class="warn">判定する妖怪が未選択です。検索候補か一覧から選んでください。</span>';
+      $("yokaiHint").textContent="判定する妖怪を候補か一覧から選んでください。";
+      search.focus();
+      return;
+    }
+
     const lv=
       Number(
         $("level").value
@@ -1791,8 +1802,8 @@ $("judge").addEventListener(
       lv>99 ||
 
       targets.some(
-        x=>
-          !Number.isFinite(x) ||
+        (x,i)=>
+          $(STATUS[i]).value.trim()==="" || !Number.isInteger(x) ||
           x<0
       )
     ){
@@ -1800,8 +1811,9 @@ $("judge").addEventListener(
       res.innerHTML=
 
         `<span class="warn">
-        妖怪・Lv・5つの実測値を確認してください。
+        Lv（1〜99）と、ステータス5つの数字を入力してください。
         </span>`;
+      goToResult();
 
       return;
 
@@ -1931,11 +1943,11 @@ $("judge").addEventListener(
 
         <span class="note">
 
-        現在のA・B1・B2・性格補正条件では、
-        少なくとも1能力を再現できません。
+        入力と合わない能力：${STATUS_LABELS.filter((_,i)=>per[i].length===0).join("・")}。
+        数字の写し間違い、装備、性格補正、進化・合成の設定を確認してください。
 
         </span>`;
-
+      goToResult();
       return;
 
     }
@@ -2005,10 +2017,11 @@ $("judge").addEventListener(
       h+=
 
         `<span class="warn">
-        B1合計10を満たす一致候補はありません。
+        入力された5つの数値を同時に満たす候補がありません。装備・性格補正・進化設定を見直してみてください。
         </span>`;
 
       res.innerHTML=h;
+      goToResult();
 
       return;
 
@@ -2025,8 +2038,8 @@ $("judge").addEventListener(
       </span>
 
       <div class="note">
-      現在の条件を満たす全候補を集計しています。
-      候補詳細は先頭100件まで表示します。
+      ${analysis.count===1n?"この条件では個体値を1通りに絞れました。":"数字が1つだけの項目は確定。「〜」のある項目は候補に幅があります。"}
+
       </div>`;
 
     h+=
@@ -2040,6 +2053,7 @@ $("judge").addEventListener(
        候補詳細
     ------------------------- */
 
+    h+='<details><summary>候補の内訳を見る（最大100件）</summary>';
     shownMatches
       .slice(
         0,
@@ -2161,8 +2175,8 @@ $("judge").addEventListener(
 
     }
 
-    res.innerHTML=h;
-
+    res.innerHTML=h+"</details>";
+    goToResult();
   }
 );
 
