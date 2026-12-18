@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>妖怪ウォッチ1 個体値チェッカー｜ステータスから逆算</title>
-<meta name="description" content="妖怪ウォッチ1の個体値をゲーム内のステータスから逆算。一致する候補と、A・Bの確定値や範囲が分かります。ドウカクの入力例付き。">
+<title>妖怪ウォッチ1 個体値チェッカー｜逆算・ステータス計算</title>
+<meta name="description" content="妖怪ウォッチ1の個体値をステータスから逆算。逆に個体値A・B1・B2からステータスも試算できます。ドウカクの入力例付き。">
 
 <style>
 :root{
@@ -245,6 +245,35 @@ h2{font-size:18px;margin:0 0 5px}p{margin:8px 0}
 .selected-name{background:#eef5f2;border-radius:8px;padding:8px 10px;margin:14px 0 0;font-weight:700}
 :focus-visible{outline:3px solid #007365;outline-offset:3px}
 .intro>button,#clearStats{width:auto}
+.mode-card h2,.step-title{font-size:1.15rem;margin:0 0 12px}
+.mode-switch{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.mode-switch button{margin:0;min-height:65px;padding:9px 12px;text-align:left;border:2px solid transparent}
+.mode-switch button strong,.mode-switch button span{display:block}
+.mode-switch button span{font-size:.82rem;margin-top:3px;line-height:1.4}
+.mode-switch button[aria-pressed="false"]{background:#edf2fb;color:#24314b;border-color:#cdd8ed}
+.mode-switch button[aria-pressed="true"]{box-shadow:inset 0 -3px 0 #112b5d}
+.quick-start:not([hidden]){display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 12px}
+.quick-start p{margin:4px 0;font-size:.9rem}
+.quick-start button{margin:0;min-height:42px}
+.step-title span{display:inline-flex;justify-content:center;align-items:center;width:25px;height:25px;border-radius:8px;background:#e9effc;color:#203867;font-size:.9rem;margin-right:3px}
+#sharedSettings .grid{align-items:start}
+.b1-meter{display:table;margin:8px 0 4px;padding:4px 9px;border-radius:8px;background:#edf2fb;color:#24314b}
+.b1-meter[data-state="ready"]{background:#dff3ea;color:#10533a}
+.b1-meter[data-state="over"]{background:#fce9eb;color:#8d2530}
+.forward-numbers{margin-bottom:10px}
+@media(max-width:530px){
+ .mode-switch{gap:6px}.mode-switch button{padding:8px;font-size:.92rem}.mode-switch button span{font-size:.8rem}
+ .quick-start button{width:100%}
+ .forward-grid input{min-height:42px;font-size:16px}
+}
+
+.forward-grid{display:grid;grid-template-columns:minmax(70px,1.25fr) repeat(3,minmax(0,1fr));gap:5px 8px;align-items:center}
+.forward-grid input{box-sizing:border-box;width:100%;min-width:0;padding:8px 4px;text-align:center}
+.forward-grid input:disabled{background:#e9edf2;color:#4a5465}
+.forward-numbers{display:grid;grid-template-columns:repeat(auto-fit,minmax(85px,1fr));gap:8px;margin:0}
+.forward-numbers div{background:#edf3fe;border-radius:8px;padding:8px;text-align:center}
+.forward-numbers dt,.forward-grid .column-title{font-size:13px}
+.forward-numbers dd{font-weight:bold;font-size:20px;margin:4px 0 0}
 </style>
 </head>
 
@@ -254,26 +283,37 @@ h2{font-size:18px;margin:0 0 5px}p{margin:8px 0}
 
 <h1>妖怪ウォッチ1 個体値チェッカー</h1>
 
-<div class="sub">
-ゲーム画面の数字から、個体値の候補を調べられます。
-</div>
+<div class="sub">ステータスと個体値を、どちらからでも計算できます。</div>
 
-
-<section class="card intro" aria-label="はじめての方へ">
-  <h2>まずはサンプルで試す</h2>
-  <p>妖怪を選ぶ → Lv・性格・進化状況を確認 → ステータス5つを入力。</p>
-  <button type="button" id="loadExample" class="secondary">ドウカクの例で判定する</button>
-  <details><summary>入力と結果の見方</summary>
-    <p>装備による上乗せが含まれない数値を使います。性格補正を手動入力していた場合は、その値を確認してください。</p>
-    <p>候補が複数あっても、全候補で同じ数字の項目は確定です。表示された範囲のすべての組み合わせが成立するわけではありません。</p>
-  </details>
+<section class="card mode-card" aria-labelledby="mode-heading">
+  <h2 id="mode-heading">いま分かっているのはどっち？</h2>
+  <div class="mode-switch" role="group" aria-label="計算モード">
+    <button type="button" id="reverseMode" aria-pressed="true" aria-label="ステータスから個体値を調べる">
+      <strong>ステータスが分かる</strong><span>ゲームの数字から個体値を調べる</span>
+    </button>
+    <button type="button" id="forwardMode" aria-pressed="false" aria-label="個体値からステータスを計算する">
+      <strong>個体値が分かる</strong><span>個体値から育成時の数値を試算</span>
+    </button>
+  </div>
+  <div class="quick-start" id="reverseIntro">
+    <p><strong>A・B1・B2は知らなくてOK。</strong> 装備を外したステータス5つから候補を調べられます。</p>
+    <button type="button" id="loadExample" class="secondary">ドウカクの例で判定する</button>
+  </div>
+  <div class="quick-start" id="forwardIntro" hidden>
+    <p><strong>A・B1・B2が分かる人向け。</strong> Lvや性格を変えると、数字がどう変わるか試せます。</p>
+    <button type="button" id="forwardExample" class="secondary">ドウカクの例で計算する</button>
+  </div>
 </section>
+
+
+
 
 <!-- =========================
      基本設定
 ========================= -->
 
-<section class="card">
+<section class="card" id="sharedSettings" aria-labelledby="settings-heading">
+<h2 id="settings-heading" class="step-title"><span aria-hidden="true">1</span> 妖怪と条件を選ぶ</h2>
 
 <div class="grid">
 
@@ -438,11 +478,10 @@ h2{font-size:18px;margin:0 0 5px}p{margin:8px 0}
      実測値
 ========================= -->
 
-<section class="card">
+<section class="card" id="reverseForm">
 
-<div class="section-title">
-実測ステータス
-</div>
+<h2 class="step-title"><span aria-hidden="true">2</span> ゲーム画面の数字を入力</h2>
+<p class="note">装備を外した状態のステータスを使ってください。</p>
 
 <div class="stats">
 
@@ -566,9 +605,24 @@ Aの合法範囲は常に適用されます。
 </section>
 
 
+<section class="card" id="forwardForm" aria-labelledby="forwardHeading" hidden>
+  <h2 id="forwardHeading" class="step-title"><span aria-hidden="true">2</span> 個体値を入力</h2>
+  <p class="note">計算結果に装備分は含みません。</p>
+  <div class="forward-grid" id="forwardFields">
+    <span class="column-title">能力</span><span class="column-title">A</span><span class="column-title">B1</span><span class="column-title">B2</span>
+  </div>
+  <p id="forwardRules" class="note">妖怪を選ぶとAの入力欄が有効になります。</p>
+  <p id="b1Meter" class="b1-meter" role="status"></p>
+  <button type="button" id="calculateStats">ステータスを計算</button>
+</section>
+<section class="card result" id="forwardResult" tabindex="-1" aria-label="計算結果" hidden>
+  個体値を入力すると、ここに結果が表示されます。
+</section>
+
 <section class="card note">
 
-<details><summary>現在の判定ルール</summary>
+<details><summary>結果の読み方・現在の判定ルール</summary>
+<p>候補が複数あっても、全候補で同じ数字の項目は確定です。表示範囲のすべての組み合わせが成立するわけではありません。</p>
 
 <br><br>
 
@@ -592,7 +646,7 @@ Aは種族ごとの対象能力制限と、
 進化・合成後ではA・B合計（B1+B2）を主結果として表示し、
 B1・B2は内訳候補として残します。
 </details>
-<p>非公式ファンツールです。</p></section>
+<p>非公式ファンツールです。参考：<a href="https://togenyanweb.appspot.com/Yokai/yw1/calc.html">togenyanweb「ステータス計算機」</a></p></section>
 
 
 <script src="data.js"></script>
@@ -765,6 +819,7 @@ function updateSelection(d){
   if(d)search.value=d.name;
   $("selectedName").textContent="判定する妖怪："+(d?d.name:"未選択");
   $("result").textContent=idleResult;
+  $("yokai").dispatchEvent(new Event("yokai-selected",{bubbles:true}));
 }
 function closeMatches(){
   matches.replaceChildren();
@@ -2180,6 +2235,159 @@ $("judge").addEventListener(
   }
 );
 
+
+/* 個体値 → ステータス。逆算と同じ既存の計算関数を使う。 */
+(() => {
+  const idle = "個体値を入力すると、ここに結果が表示されます。";
+  const result = $("forwardResult");
+  const fields = $("forwardFields");
+  const shared = $("sharedSettings");
+  const maxB2ByStage = {base:0,evo1:3,evo2:6,evo3:9,evo4:12};
+  const getSelected = () => $("yokai").value === "" ? null :
+    YOKAI_DATA.find(d => String(d.num) === $("yokai").value) ?? null;
+  const readInteger = input => input.value.trim() === "" ? NaN : Number(input.value);
+  const getMaxB2 = () => $("method").value === "manual" ?
+    readInteger($("b2max")) : maxB2ByStage[$("method").value];
+  const rows = STATUS.map((key,i) => {
+    const label = document.createElement("span");
+    label.textContent = STATUS_LABELS[i];
+    fields.append(label);
+    return ["A","B1","B2"].map(kind => {
+      const input = document.createElement("input");
+      Object.assign(input,{id:"forward_"+kind+"_"+key,type:"number",inputMode:"numeric",min:"0",step:"1",value:"0"});
+      input.setAttribute("aria-label",STATUS_LABELS[i]+"の個体値"+kind);
+      fields.append(input);
+      return input;
+    });
+  });
+  const validMax = n => Number.isInteger(n) && n >= 0 && n <= 99;
+  function aMax(d,i) {
+    if(!d) return 0;
+    return getAValues(d,i,true,null).at(-1);
+  }
+  function refreshLimits() {
+    const d = getSelected();
+    const b2 = getMaxB2();
+    rows.forEach(([a,b1,b2Input],i) => {
+      const max = aMax(d,i);
+      a.max = String(max);
+      a.disabled = max === 0;
+      if(a.disabled) a.value = "0";
+      b1.max = "10";
+      b2Input.disabled = b2 === 0;
+      b2Input.max = validMax(b2) ? String(b2) : "99";
+      if(b2Input.disabled) b2Input.value = "0";
+    });
+    updateMeter();
+    const aNames = d ? STATUS_LABELS.filter((_,i) => aMax(d,i)>0) : [];
+    $("forwardRules").textContent =
+      (d ? (aNames.length ? "Aの対象："+aNames.join("・")+"（各0〜"+aMax(d,STATUS_LABELS.indexOf(aNames[0]))+"）。" : "この妖怪のAは0です。") :
+      "妖怪を選ぶとAの入力欄が切り替わります。") +
+      " B1の合計は10。"+(validMax(b2) ? (b2 === 0 ? " B2は0固定。" : " B2は各0〜"+b2+"。") : "");
+  }
+  function setMode(forward) {
+    $("forwardMode").setAttribute("aria-pressed",String(forward));
+    $("reverseMode").setAttribute("aria-pressed",String(!forward));
+    for(const key of ["reverseIntro","reverseForm","result"]) $(key).hidden = forward;
+    $("forwardIntro").hidden = $("forwardForm").hidden = result.hidden = !forward;
+    if(forward) refreshLimits();
+  }
+  $("reverseMode").addEventListener("click",() => setMode(false));
+  $("forwardMode").addEventListener("click",() => setMode(true));
+  function invalidate() {
+    result.textContent = idle;
+    if(!result.hidden) refreshLimits();
+  }
+  shared.addEventListener("input",invalidate);
+  shared.addEventListener("change",invalidate);
+  shared.addEventListener("yokai-selected",invalidate);
+  function updateMeter() {
+    const meter = $("b1Meter");
+    const parts = rows.map(([,input]) => readInteger(input));
+    const sum = parts.reduce((a,b) => a+b,0);
+    if(parts.some(x=>!Number.isInteger(x)||x<0||x>10)) {
+      meter.dataset.state = "over";
+      meter.textContent = "B1は各欄に0〜10の整数を入力";
+    } else {
+      meter.dataset.state = sum===10 ? "ready" : sum>10 ? "over" : "under";
+      meter.textContent = "B1 合計 "+sum+" / 10"+(sum<10?"（あと "+(10-sum)+"）":sum>10?"（"+(sum-10)+" 多い）":"");
+    }
+  }
+  fields.addEventListener("input",() => {
+    result.textContent = idle;
+    updateMeter();
+  });
+  function showResult(content) {
+    result.replaceChildren(content);
+    result.focus({preventScroll:true});
+    result.scrollIntoView({block:"nearest"});
+  }
+  function warn(text) {
+    const span = document.createElement("span");
+    span.className = "warn";
+    span.textContent = text;
+    showResult(span);
+  }
+  function calculate() {
+    const d = getSelected(), lv = readInteger($("level")), b2 = getMaxB2();
+    const boosts = NATURES[Number($("nature").value)]?.[1] ??
+      STATUS.map(k => readInteger($("cb"+k)));
+    if(!d) return warn("先に検索候補か一覧から妖怪を選んでください。");
+    if(!Number.isInteger(lv) || lv < 1 || lv > 99) return warn("Lvは1〜99の整数を入力してください。");
+    if(boosts.some(x=>!Number.isSafeInteger(x))) return warn("性格補正は整数を入力してください。");
+    if(!validMax(b2)) return warn("B2の上限は0〜99の整数を入力してください。");
+    const values = rows.map(row => row.map(input => input.disabled ? 0 : readInteger(input)));
+    const limits = i => [aMax(d,i),10,b2];
+    for(let i=0;i<values.length;i++) {
+      const bad = values[i].findIndex((x,j) => !Number.isInteger(x) || x<0 || x>limits(i)[j]);
+      if(bad!==-1) return warn(STATUS_LABELS[i]+"の個体値"+["A","B1","B2"][bad]+"は0〜"+limits(i)[bad]+"の整数を入力してください。");
+    }
+    const sumB1 = values.reduce((sum,v)=>sum+v[1],0);
+    if(sumB1!==10) return warn("B1の合計は10にしてください（現在："+sumB1+"）。");
+    const scores = values.map(([a,b1,b2v],i) =>
+      calcStatus(d.growPat[i],d.bs[i],a,b1,b2v,boosts[i],lv,i===0));
+    const wrap = document.createDocumentFragment();
+    const heading = document.createElement("h2");
+    heading.textContent = d.name+" / Lv"+lv+" の計算結果";
+    const list = document.createElement("dl");
+    list.className = "forward-numbers";
+    scores.forEach((score,i) => {
+      const box = document.createElement("div"), label = document.createElement("dt"), value = document.createElement("dd");
+      label.textContent = STATUS_LABELS[i]; value.textContent = String(score);
+      box.append(label,value); list.append(box);
+    });
+    const useForReverse = document.createElement("button");
+    useForReverse.type = "button";
+    useForReverse.className = "secondary";
+    useForReverse.textContent = "この数値で個体値を逆算する";
+    useForReverse.addEventListener("click",() => {
+      $("fixA").checked = false;
+      updateFixedAUI();
+      scores.forEach((score,i) => {$(STATUS[i]).value = String(score);});
+      setMode(false);
+      $("judge").click();
+    });
+    wrap.append(heading,list,useForReverse);
+    showResult(wrap);
+  }
+  $("calculateStats").addEventListener("click",calculate);
+  $("forwardExample").addEventListener("click",() => {
+    const d = YOKAI_DATA.find(x => x.name === "ドウカク");
+    if(!d) return;
+    updateSelection(d);
+    closeMatches();
+    $("yokaiHint").textContent = "例：ドウカクを選択しました。";
+    $("level").value = "99";
+    $("nature").value = String(NATURES.findIndex(([name]) => name === "短気"));
+    $("method").value = "base";
+    updateNatureUI(); updateMethodUI();
+    refreshLimits();
+    rows.forEach(([a,b1,b2],i) => {a.value = i===3?"8":"0"; b1.value = i===1?"10":"0"; b2.value = "0";});
+    updateMeter();
+    calculate();
+  });
+  refreshLimits();
+})();
 </script>
 
 </main>
